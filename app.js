@@ -1,4 +1,4 @@
-var API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";const API_URL = "COLLEZ_VOTRE_URL_APPS_SCRIPT_ICI";
+window.API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec"*;
 
 var homeView = document.getElementById("home-view");
 var detailView = document.getElementById("detail-view");
@@ -83,7 +83,7 @@ function populateYearFilter() {
 
 async function fetchPreches() {
   try {
-    var response = await fetch(API_URL);
+    var response = await fetch(window.API_URL);
     allPreches = await response.json();
 
     allPreches.reverse();
@@ -177,7 +177,7 @@ async function openPreche(preche, options) {
   window.scrollTo(0, 0);
 
   try {
-    var res = await fetch(API_URL + "?action=increment&row=" + preche.row);
+    var res = await fetch(window.API_URL + "?action=increment&row=" + preche.row);
     var data = await res.json();
     if (data.success) {
       preche.vues = data.views;
