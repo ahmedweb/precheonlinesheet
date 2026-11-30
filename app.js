@@ -148,7 +148,7 @@ function renderList() {
       "<span>📅 " +
       formatDate(preche.date) +
       "</span>" +
-      "<span>👁️ " +
+      "<span>👓 " +
       preche.vues +
       " lecteurs</span>" +
       "</div>";
