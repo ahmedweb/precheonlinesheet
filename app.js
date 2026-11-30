@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";const API_URL = "COLLEZ_VOTRE_URL_APPS_SCRIPT_ICI";
 
 const homeView = document.getElementById("home-view");
 const detailView = document.getElementById("detail-view");
@@ -11,14 +11,12 @@ const yearFilter = document.getElementById("year-filter");
 
 let allPreches = [];
 
-// Transforme la date en objet Date si possible
 function parseDate(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr);
   return isNaN(d.getTime()) ? null : d;
 }
 
-// Formate la date en français (ex: "27 novembre 2026")
 function formatDate(dateStr) {
   const d = parseDate(dateStr);
   if (!d) return String(dateStr);
@@ -29,7 +27,6 @@ function formatDate(dateStr) {
   });
 }
 
-// Extrait l'année pour le filtre (ex: "2026")
 function getYear(dateStr) {
   const d = parseDate(dateStr);
   if (d) return String(d.getFullYear());
@@ -37,7 +34,6 @@ function getYear(dateStr) {
   return match ? match[0] : "";
 }
 
-// Convertit un lien Google Drive en aperçu intégrable dans la page
 function formatPdfUrl(url) {
   if (!url) return "";
   const cleanUrl = String(url).trim();
@@ -49,7 +45,24 @@ function formatPdfUrl(url) {
   return cleanUrl;
 }
 
-// Remplit la liste déroulante des années automatiquement
+// Met à jour l'URL dans la barre d'adresse sans recharger la page
+function setUrlPreche(rowNumber) {
+  const url = new URL(window.location.href);
+  if (rowNumber) {
+    url.searchParams.set("preche", rowNumber);
+  } else {
+    url.searchParams.delete("preche");
+  }
+  window.history.pushState({}, "", url.toString());
+}
+
+// Lit le numéro de prêche éventuellement présent dans l'URL
+function getPrecheRowFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const row = parseInt(params.get("preche"), 10);
+  return isNaN(row) ? null : row;
+}
+
 function populateYearFilter() {
   const yearsSet = new Set();
   allPreches.forEach((p) => {
@@ -68,7 +81,6 @@ function populateYearFilter() {
   });
 }
 
-// Récupère les prêches depuis Google Sheets
 async function fetchPreches() {
   try {
     const response = await fetch(API_URL);
@@ -80,13 +92,21 @@ async function fetchPreches() {
     loader.classList.add("hidden");
     populateYearFilter();
     renderList();
+
+    // Si l'utilisateur a ouvert un lien direct vers un prêche (?preche=...)
+    const targetRow = getPrecheRowFromUrl();
+    if (targetRow) {
+      const foundPreche = allPreches.find((p) => p.row === targetRow);
+      if (foundPreche) {
+        openPreche(foundPreche, { updateUrl: false });
+      }
+    }
   } catch (error) {
     loader.textContent = "Impossible de charger les prêches. Vérifiez votre lien Apps Script.";
     console.error(error);
   }
 }
 
-// Affiche les cartes selon la recherche et l'année choisie
 function renderList() {
   const query = searchInput.value.toLowerCase().trim();
   const selectedYear = yearFilter.value;
@@ -127,13 +147,16 @@ function renderList() {
         <span>👁️ ${preche.vues} lecteurs</span>
       </div>
     `;
-    card.addEventListener("click", () => openPreche(preche));
+    card.addEventListener("click", () => openPreche(preche, { updateUrl: true }));
     prechesList.appendChild(card);
   });
 }
 
-// Ouvre un prêche et ajoute +1 lecteur dans Google Sheets
-async function openPreche(preche) {
+async function openPreche(preche, options = { updateUrl: true }) {
+  if (options.updateUrl) {
+    setUrlPreche(preche.row);
+  }
+
   preche.vues += 1;
 
   document.getElementById("detail-titre").textContent = preche.titre;
@@ -157,16 +180,31 @@ async function openPreche(preche) {
   }
 }
 
-// Écouteurs pour la recherche, le filtre et le bouton retour
-searchInput.addEventListener("input", renderList);
-yearFilter.addEventListener("change", renderList);
-
-backBtn.addEventListener("click", () => {
+function goHome(options = { updateUrl: true }) {
+  if (options.updateUrl) {
+    setUrlPreche(null);
+  }
   document.getElementById("pdf-viewer").src = "";
   detailView.classList.add("hidden");
   homeView.classList.remove("hidden");
   renderList();
+}
+
+// Gère aussi le bouton "Précédent / Suivant" du navigateur
+window.addEventListener("popstate", () => {
+  const row = getPrecheRowFromUrl();
+  if (row) {
+    const found = allPreches.find((p) => p.row === row);
+    if (found) {
+      openPreche(found, { updateUrl: false });
+      return;
+    }
+  }
+  goHome({ updateUrl: false });
 });
 
-// Démarrage
+searchInput.addEventListener("input", renderList);
+yearFilter.addEventListener("change", renderList);
+backBtn.addEventListener("click", () => goHome({ updateUrl: true }));
+
 fetchPreches();
