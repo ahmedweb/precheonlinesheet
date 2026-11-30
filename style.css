@@ -1,0 +1,199 @@
+:root {
+  --primary: #1e4d3b;
+  --primary-light: #2c6e54;
+  --bg: #f4f6f5;
+  --card-bg: #ffffff;
+  --text: #222222;
+  --muted: #666666;
+  --border: #dce3df;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+header {
+  background-color: var(--primary);
+  color: white;
+  text-align: center;
+  padding: 2rem 1rem;
+  margin-bottom: 2rem;
+}
+
+header p {
+  opacity: 0.9;
+  margin-top: 0.3rem;
+}
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Barre de recherche et filtre par année */
+.filters-bar {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+  flex-wrap: wrap;
+}
+
+#search-input {
+  flex: 1;
+  min-width: 240px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  background-color: var(--card-bg);
+}
+
+#year-filter {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  background-color: var(--card-bg);
+  color: var(--text);
+  cursor: pointer;
+  min-width: 180px;
+}
+
+#search-input:focus,
+#year-filter:focus {
+  outline: 2px solid var(--primary);
+  border-color: var(--primary);
+}
+
+#loader,
+#empty-state {
+  text-align: center;
+  font-size: 1.15rem;
+  color: var(--muted);
+  padding: 2.5rem 1rem;
+  background: var(--card-bg);
+  border-radius: 10px;
+}
+
+/* Liste des prêches */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1.5rem;
+}
+
+.card {
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-left: 5px solid var(--primary);
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+}
+
+.card h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.8rem;
+  color: var(--primary);
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #eeeeee;
+  gap: 0.5rem;
+}
+
+/* Vue Détail & PDF */
+.btn-back {
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  padding: 0.65rem 1.2rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.btn-back:hover {
+  background-color: var(--primary-light);
+}
+
+.preche-header {
+  background: var(--card-bg);
+  padding: 1.5rem;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  border-bottom: 2px solid var(--bg);
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.header-top h2 {
+  color: var(--primary);
+  font-size: 1.5rem;
+}
+
+.badge-vues {
+  background-color: #e8f3ee;
+  color: var(--primary);
+  padding: 0.4rem 0.85rem;
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 0.95rem;
+}
+
+.header-center {
+  text-align: center;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.pdf-container {
+  background: #525659;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  height: 80vh;
+}
+
+#pdf-viewer {
+  width: 100%;
+  height: 100%;
+}
