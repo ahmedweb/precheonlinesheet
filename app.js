@@ -1,24 +1,24 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";const API_URL = "COLLEZ_VOTRE_URL_APPS_SCRIPT_ICI";
+var API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";const API_URL = "COLLEZ_VOTRE_URL_APPS_SCRIPT_ICI";
 
-const homeView = document.getElementById("home-view");
-const detailView = document.getElementById("detail-view");
-const prechesList = document.getElementById("preches-list");
-const loader = document.getElementById("loader");
-const emptyState = document.getElementById("empty-state");
-const backBtn = document.getElementById("back-btn");
-const searchInput = document.getElementById("search-input");
-const yearFilter = document.getElementById("year-filter");
+var homeView = document.getElementById("home-view");
+var detailView = document.getElementById("detail-view");
+var prechesList = document.getElementById("preches-list");
+var loader = document.getElementById("loader");
+var emptyState = document.getElementById("empty-state");
+var backBtn = document.getElementById("back-btn");
+var searchInput = document.getElementById("search-input");
+var yearFilter = document.getElementById("year-filter");
 
-let allPreches = [];
+var allPreches = [];
 
 function parseDate(dateStr) {
   if (!dateStr) return null;
-  const d = new Date(dateStr);
+  var d = new Date(dateStr);
   return isNaN(d.getTime()) ? null : d;
 }
 
 function formatDate(dateStr) {
-  const d = parseDate(dateStr);
+  var d = parseDate(dateStr);
   if (!d) return String(dateStr);
   return d.toLocaleDateString("fr-FR", {
     day: "numeric",
@@ -28,15 +28,15 @@ function formatDate(dateStr) {
 }
 
 function getYear(dateStr) {
-  const d = parseDate(dateStr);
+  var d = parseDate(dateStr);
   if (d) return String(d.getFullYear());
-  const match = String(dateStr).match(/\b(19|20)\d{2}\b/);
+  var match = String(dateStr).match(/\b(19|20)\d{2}\b/);
   return match ? match[0] : "";
 }
 
 function formatPdfUrl(url) {
   if (!url) return "";
-  const cleanUrl = String(url).trim();
+  var cleanUrl = String(url).trim();
   if (cleanUrl.includes("drive.google.com")) {
     return cleanUrl
       .replace(/\/view.*$/, "/preview")
@@ -45,9 +45,8 @@ function formatPdfUrl(url) {
   return cleanUrl;
 }
 
-// Met à jour l'URL dans la barre d'adresse sans recharger la page
 function setUrlPreche(rowNumber) {
-  const url = new URL(window.location.href);
+  var url = new URL(window.location.href);
   if (rowNumber) {
     url.searchParams.set("preche", rowNumber);
   } else {
@@ -56,47 +55,48 @@ function setUrlPreche(rowNumber) {
   window.history.pushState({}, "", url.toString());
 }
 
-// Lit le numéro de prêche éventuellement présent dans l'URL
 function getPrecheRowFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const row = parseInt(params.get("preche"), 10);
+  var params = new URLSearchParams(window.location.search);
+  var row = parseInt(params.get("preche"), 10);
   return isNaN(row) ? null : row;
 }
 
 function populateYearFilter() {
-  const yearsSet = new Set();
-  allPreches.forEach((p) => {
-    const y = getYear(p.date);
+  var yearsSet = new Set();
+  allPreches.forEach(function (p) {
+    var y = getYear(p.date);
     if (y) yearsSet.add(y);
   });
 
-  const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
+  var sortedYears = Array.from(yearsSet).sort(function (a, b) {
+    return b - a;
+  });
   yearFilter.innerHTML = '<option value="all">Toutes les années</option>';
 
-  sortedYears.forEach((year) => {
-    const option = document.createElement("option");
+  sortedYears.forEach(function (year) {
+    var option = document.createElement("option");
     option.value = year;
-    option.textContent = `Année ${year}`;
+    option.textContent = "Année " + year;
     yearFilter.appendChild(option);
   });
 }
 
 async function fetchPreches() {
   try {
-    const response = await fetch(API_URL);
+    var response = await fetch(API_URL);
     allPreches = await response.json();
 
-    // Plus récents en premier
     allPreches.reverse();
 
     loader.classList.add("hidden");
     populateYearFilter();
     renderList();
 
-    // Si l'utilisateur a ouvert un lien direct vers un prêche (?preche=...)
-    const targetRow = getPrecheRowFromUrl();
+    var targetRow = getPrecheRowFromUrl();
     if (targetRow) {
-      const foundPreche = allPreches.find((p) => p.row === targetRow);
+      var foundPreche = allPreches.find(function (p) {
+        return p.row === targetRow;
+      });
       if (foundPreche) {
         openPreche(foundPreche, { updateUrl: false });
       }
@@ -108,22 +108,22 @@ async function fetchPreches() {
 }
 
 function renderList() {
-  const query = searchInput.value.toLowerCase().trim();
-  const selectedYear = yearFilter.value;
+  var query = searchInput.value.toLowerCase().trim();
+  var selectedYear = yearFilter.value;
 
-  const filtered = allPreches.filter((preche) => {
-    const titre = String(preche.titre || "").toLowerCase();
-    const dateBrute = String(preche.date || "").toLowerCase();
-    const dateFormatee = formatDate(preche.date).toLowerCase();
-    const year = getYear(preche.date);
+  var filtered = allPreches.filter(function (preche) {
+    var titre = String(preche.titre || "").toLowerCase();
+    var dateBrute = String(preche.date || "").toLowerCase();
+    var dateFormatee = formatDate(preche.date).toLowerCase();
+    var year = getYear(preche.date);
 
-    const matchesSearch =
+    var matchesSearch =
       !query ||
       titre.includes(query) ||
       dateBrute.includes(query) ||
       dateFormatee.includes(query);
 
-    const matchesYear = selectedYear === "all" || year === selectedYear;
+    var matchesYear = selectedYear === "all" || year === selectedYear;
 
     return matchesSearch && matchesYear;
   });
@@ -137,22 +137,30 @@ function renderList() {
 
   emptyState.classList.add("hidden");
 
-  filtered.forEach((preche) => {
-    const card = document.createElement("div");
+  filtered.forEach(function (preche) {
+    var card = document.createElement("div");
     card.className = "card";
-    card.innerHTML = `
-      <h3>${preche.titre}</h3>
-      <div class="card-footer">
-        <span>📅 ${formatDate(preche.date)}</span>
-        <span>👁️ ${preche.vues} lecteurs</span>
-      </div>
-    `;
-    card.addEventListener("click", () => openPreche(preche, { updateUrl: true }));
+    card.innerHTML =
+      "<h3>" +
+      preche.titre +
+      "</h3>" +
+      '<div class="card-footer">' +
+      "<span>📅 " +
+      formatDate(preche.date) +
+      "</span>" +
+      "<span>👁️ " +
+      preche.vues +
+      " lecteurs</span>" +
+      "</div>";
+    card.addEventListener("click", function () {
+      openPreche(preche, { updateUrl: true });
+    });
     prechesList.appendChild(card);
   });
 }
 
-async function openPreche(preche, options = { updateUrl: true }) {
+async function openPreche(preche, options) {
+  if (!options) options = { updateUrl: true };
   if (options.updateUrl) {
     setUrlPreche(preche.row);
   }
@@ -169,8 +177,8 @@ async function openPreche(preche, options = { updateUrl: true }) {
   window.scrollTo(0, 0);
 
   try {
-    const res = await fetch(`${API_URL}?action=increment&row=${preche.row}`);
-    const data = await res.json();
+    var res = await fetch(API_URL + "?action=increment&row=" + preche.row);
+    var data = await res.json();
     if (data.success) {
       preche.vues = data.views;
       document.getElementById("detail-vues").textContent = data.views;
@@ -180,7 +188,8 @@ async function openPreche(preche, options = { updateUrl: true }) {
   }
 }
 
-function goHome(options = { updateUrl: true }) {
+function goHome(options) {
+  if (!options) options = { updateUrl: true };
   if (options.updateUrl) {
     setUrlPreche(null);
   }
@@ -190,11 +199,12 @@ function goHome(options = { updateUrl: true }) {
   renderList();
 }
 
-// Gère aussi le bouton "Précédent / Suivant" du navigateur
-window.addEventListener("popstate", () => {
-  const row = getPrecheRowFromUrl();
+window.addEventListener("popstate", function () {
+  var row = getPrecheRowFromUrl();
   if (row) {
-    const found = allPreches.find((p) => p.row === row);
+    var found = allPreches.find(function (p) {
+      return p.row === row;
+    });
     if (found) {
       openPreche(found, { updateUrl: false });
       return;
@@ -205,6 +215,8 @@ window.addEventListener("popstate", () => {
 
 searchInput.addEventListener("input", renderList);
 yearFilter.addEventListener("change", renderList);
-backBtn.addEventListener("click", () => goHome({ updateUrl: true }));
+backBtn.addEventListener("click", function () {
+  goHome({ updateUrl: true });
+});
 
 fetchPreches();
