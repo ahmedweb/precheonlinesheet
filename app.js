@@ -1,4 +1,4 @@
-window.API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec"*;
+window.API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";
 
 var homeView = document.getElementById("home-view");
 var detailView = document.getElementById("detail-view");
