@@ -195,3 +195,12 @@ async function chargerPreche() {
   document.getElementById('vues').textContent = data.vues || 0;
   initLike(id, data.likes || 0);
 }
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    document.body.innerHTML = document.body.innerHTML.replace(
+        /Powered by Netlify/gi,
+        "Mosquée Bilal"
+    );
+});
+
