@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prêche</title>
+  <meta property="og:title" content="Prêches du vendredi">
+  <meta property="og:description" content="Tous les prêches du vendredi en français">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="retour" href="index.html">← Tous les prêches</a>
+  <header class="entete-preche">
+    <h1 id="titre"></h1>
+    <p class="vues"><span id="vues">0</span> lecteurs</p>
+    <p class="date" id="date"></p>
+  </header>
+  <main>
+    <div class="actions">
+      <button id="like" class="like" type="button" aria-pressed="false">
+        <span class="coeur">♡</span> <span id="likes">0</span> J'aime
+      </button>
+    </div>
+    <div class="actions">
+      <a id="p-whatsapp" class="bouton bouton-whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+      <a id="p-facebook" class="bouton bouton-facebook" target="_blank" rel="noopener">Facebook</a>
+      <a id="p-telegram" class="bouton bouton-telegram" target="_blank" rel="noopener">Telegram</a>
+      <button id="p-copier" class="bouton" type="button">Copier le lien</button>
+      <button id="p-natif" class="bouton" type="button" hidden>Partager…</button>
+    </div>
+    <iframe id="pdf" class="pdf" title="Prêche en PDF"></iframe>
+    <p class="ouvrir-bloc">
+      <a id="ouvrir" class="bouton" target="_blank" rel="noopener" hidden>Ouvrir le PDF</a>
+    </p>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script>chargerPreche();</script>
+</body>
+</html>
