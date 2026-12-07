@@ -1,222 +1,197 @@
-window.API_URL = "https://script.google.com/macros/s/AKfycbw3DIST9fFh9UX6QmkGCSXOei5b53KbIAyIaAP4vJngIlG7Zo4bDtMbQP7J-L3ljiOF1g/exec";
-
-var homeView = document.getElementById("home-view");
-var detailView = document.getElementById("detail-view");
-var prechesList = document.getElementById("preches-list");
-var loader = document.getElementById("loader");
-var emptyState = document.getElementById("empty-state");
-var backBtn = document.getElementById("back-btn");
-var searchInput = document.getElementById("search-input");
-var yearFilter = document.getElementById("year-filter");
-
-var allPreches = [];
-
-function parseDate(dateStr) {
-  if (!dateStr) return null;
-  var d = new Date(dateStr);
-  return isNaN(d.getTime()) ? null : d;
-}
-
-function formatDate(dateStr) {
-  var d = parseDate(dateStr);
-  if (!d) return String(dateStr);
-  return d.toLocaleDateString("fr-FR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
-}
-
-function getYear(dateStr) {
-  var d = parseDate(dateStr);
-  if (d) return String(d.getFullYear());
-  var match = String(dateStr).match(/\b(19|20)\d{2}\b/);
-  return match ? match[0] : "";
-}
-
-function formatPdfUrl(url) {
-  if (!url) return "";
-  var cleanUrl = String(url).trim();
-  if (cleanUrl.includes("drive.google.com")) {
-    return cleanUrl
-      .replace(/\/view.*$/, "/preview")
-      .replace(/\/edit.*$/, "/preview");
-  }
-  return cleanUrl;
-}
-
-function setUrlPreche(rowNumber) {
-  var url = new URL(window.location.href);
-  if (rowNumber) {
-    url.searchParams.set("preche", rowNumber);
-  } else {
-    url.searchParams.delete("preche");
-  }
-  window.history.pushState({}, "", url.toString());
-}
-
-function getPrecheRowFromUrl() {
-  var params = new URLSearchParams(window.location.search);
-  var row = parseInt(params.get("preche"), 10);
-  return isNaN(row) ? null : row;
-}
-
-function populateYearFilter() {
-  var yearsSet = new Set();
-  allPreches.forEach(function (p) {
-    var y = getYear(p.date);
-    if (y) yearsSet.add(y);
-  });
-
-  var sortedYears = Array.from(yearsSet).sort(function (a, b) {
-    return b - a;
-  });
-  yearFilter.innerHTML = '<option value="all">Toutes les années</option>';
-
-  sortedYears.forEach(function (year) {
-    var option = document.createElement("option");
-    option.value = year;
-    option.textContent = "Année " + year;
-    yearFilter.appendChild(option);
-  });
-}
-
-async function fetchPreches() {
-  try {
-    var response = await fetch(window.API_URL);
-    allPreches = await response.json();
-
-    allPreches.reverse();
-
-    loader.classList.add("hidden");
-    populateYearFilter();
-    renderList();
-
-    var targetRow = getPrecheRowFromUrl();
-    if (targetRow) {
-      var foundPreche = allPreches.find(function (p) {
-        return p.row === targetRow;
-      });
-      if (foundPreche) {
-        openPreche(foundPreche, { updateUrl: false });
-      }
+// Lecture du CSV (gère les guillemets et les retours à la ligne)
+function parserCSV(texte) {
+  var lignes = [], ligne = [], champ = '', guillemets = false;
+  for (var i = 0; i < texte.length; i++) {
+    var c = texte[i];
+    if (guillemets) {
+      if (c === '"' && texte[i + 1] === '"') { champ += '"'; i++; }
+      else if (c === '"') { guillemets = false; }
+      else { champ += c; }
+    } else if (c === '"') {
+      guillemets = true;
+    } else if (c === ',') {
+      ligne.push(champ); champ = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && texte[i + 1] === '\n') i++;
+      ligne.push(champ); lignes.push(ligne); ligne = []; champ = '';
+    } else {
+      champ += c;
     }
-  } catch (error) {
-    loader.textContent = "Impossible de charger les prêches. Vérifiez votre lien Apps Script.";
-    console.error(error);
+  }
+  if (champ !== '' || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes;
+}
+
+// Date au format jour/mois/année (ou 2026-11-27)
+function parserDate(s) {
+  var m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return null;
+}
+
+function formaterDate(d) {
+  if (!d) return '';
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+// Transforme n'importe quel lien Google Drive en lien d'aperçu intégrable
+function lienApercu(url) {
+  var m = url.match(/\/d\/([-\w]{20,})/) || url.match(/[?&]id=([-\w]{20,})/);
+  return m ? 'https://drive.google.com/file/d/' + m[1] + '/preview' : '';
+}
+
+function lienSur(url) {
+  return /^https:\/\//.test(url) ? url : '';
+}
+
+async function lireSheet() {
+  const reponse = await fetch(CONFIG.CSV_URL);
+  const texte = await reponse.text();
+  return parserCSV(texte).slice(1).map(function (c) {
+    const v = function (i) { return (c[i] || '').trim(); };
+    return {
+      id: 'p' + v(0).replace(/\D/g, ''),
+      titre: v(1),
+      date: parserDate(v(2)),
+      resume: v(3),
+      apercu: lienApercu(v(4)),
+      lien: lienSur(v(4))
+    };
+  }).filter(function (p) { return p.id.length > 1 && p.titre; });
+}
+
+// Appel au script Apps Script (vues et likes)
+async function appelScript(id, extra) {
+  try {
+    const url = CONFIG.SCRIPT_URL + '?id=' + encodeURIComponent(id) + (extra || '');
+    const r = await fetch(url);
+    return await r.json();
+  } catch (e) {
+    return {};
   }
 }
 
-function renderList() {
-  var query = searchInput.value.toLowerCase().trim();
-  var selectedYear = yearFilter.value;
+async function lireVues(id, ajouter) {
+  const data = await appelScript(id, ajouter ? '&add=1' : '');
+  return data.vues || 0;
+}
 
-  var filtered = allPreches.filter(function (preche) {
-    var titre = String(preche.titre || "").toLowerCase();
-    var dateBrute = String(preche.date || "").toLowerCase();
-    var dateFormatee = formatDate(preche.date).toLowerCase();
-    var year = getYear(preche.date);
+function creer(balise, classe, texte) {
+  const el = document.createElement(balise);
+  el.className = classe;
+  el.textContent = texte;
+  return el;
+}
 
-    var matchesSearch =
-      !query ||
-      titre.includes(query) ||
-      dateBrute.includes(query) ||
-      dateFormatee.includes(query);
+async function chargerAccueil() {
+  if (CONFIG.FORM_URL) {
+    const ajout = document.getElementById('ajout');
+    ajout.href = CONFIG.FORM_URL;
+    ajout.hidden = false;
+  }
+  const liste = document.getElementById('liste');
+  const preches = await lireSheet();
+  preches.sort(function (a, b) { return (b.date || 0) - (a.date || 0); });
+  for (const p of preches) {
+    const li = document.createElement('li');
+    li.className = 'carte';
+    const a = document.createElement('a');
+    a.href = 'preche.html?id=' + encodeURIComponent(p.id);
+    const vues = creer('span', 'carte-vues', '… lecteurs');
+    a.append(creer('span', 'carte-titre', p.titre), creer('span', 'carte-date', formaterDate(p.date)), creer('span', 'carte-resume', p.resume), vues);
+    li.appendChild(a);
+    liste.appendChild(li);
+    lireVues(p.id, false).then(function (n) { vues.textContent = n + ' lecteurs'; });
+  }
+}
 
-    var matchesYear = selectedYear === "all" || year === selectedYear;
+// Boutons de partage (WhatsApp, Facebook, Telegram, copier, partage du téléphone)
+function initPartage(p) {
+  const lien = location.href;
+  const texte = 'Prêche du vendredi: ' + p.titre;
+  document.getElementById('p-whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(texte + ' ' + lien);
+  document.getElementById('p-facebook').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(lien);
+  document.getElementById('p-telegram').href = 'https://t.me/share/url?url=' + encodeURIComponent(lien) + '&text=' + encodeURIComponent(texte);
 
-    return matchesSearch && matchesYear;
+  const copier = document.getElementById('p-copier');
+  copier.addEventListener('click', async function () {
+    try {
+      await navigator.clipboard.writeText(lien);
+      copier.textContent = 'Lien copié ✓';
+    } catch (e) {
+      window.prompt('Copie ce lien:', lien);
+    }
   });
 
-  prechesList.innerHTML = "";
+  if (navigator.share) {
+    const natif = document.getElementById('p-natif');
+    natif.hidden = false;
+    natif.addEventListener('click', function () {
+      navigator.share({ title: p.titre, text: texte, url: lien }).catch(function () {});
+    });
+  }
+}
 
-  if (filtered.length === 0) {
-    emptyState.classList.remove("hidden");
+function afficherLike(bouton, aime) {
+  bouton.setAttribute('aria-pressed', aime ? 'true' : 'false');
+  bouton.querySelector('.coeur').textContent = aime ? '♥' : '♡';
+  bouton.classList.toggle('aime', aime);
+}
+
+// Un like par visiteur (mémorisé dans son navigateur), qu'on peut retirer
+function initLike(id, total) {
+  const bouton = document.getElementById('like');
+  const compteur = document.getElementById('likes');
+  const cle = 'like_' + id;
+  let aime = false;
+  try { aime = localStorage.getItem(cle) === '1'; } catch (e) {}
+  compteur.textContent = total;
+  afficherLike(bouton, aime);
+
+  bouton.addEventListener('click', async function () {
+    bouton.disabled = true;
+    const nouveau = !aime;
+    const data = await appelScript(id, '&like=' + (nouveau ? 1 : -1));
+    if (typeof data.likes === 'number') {
+      aime = nouveau;
+      try { localStorage.setItem(cle, aime ? '1' : '0'); } catch (e) {}
+      compteur.textContent = data.likes;
+      afficherLike(bouton, aime);
+    }
+    bouton.disabled = false;
+  });
+}
+
+async function chargerPreche() {
+  const id = new URLSearchParams(location.search).get('id');
+  const preches = await lireSheet();
+  const p = preches.find(function (x) { return x.id === id; });
+  if (!p) {
+    document.getElementById('titre').textContent = 'Prêche introuvable';
     return;
   }
+  document.title = p.titre;
+  document.getElementById('titre').textContent = p.titre;
+  document.getElementById('date').textContent = formaterDate(p.date);
 
-  emptyState.classList.add("hidden");
+  const cadre = document.getElementById('pdf');
+  if (p.apercu) { cadre.src = p.apercu; } else { cadre.hidden = true; }
+  if (p.lien) {
+    const ouvrir = document.getElementById('ouvrir');
+    ouvrir.href = p.lien;
+    ouvrir.hidden = false;
+  }
 
-  filtered.forEach(function (preche) {
-    var card = document.createElement("div");
-    card.className = "card";
-    card.innerHTML =
-      "<h3>" +
-      preche.titre +
-      "</h3>" +
-      '<div class="card-footer">' +
-      "<span>📅 " +
-      formatDate(preche.date) +
-      "</span>" +
-      "<span>👓 " +
-      preche.vues +
-      " lecteurs</span>" +
-      "</div>";
-    card.addEventListener("click", function () {
-      openPreche(preche, { updateUrl: true });
-    });
-    prechesList.appendChild(card);
-  });
+  initPartage(p);
+
+  // Une seule vue par visiteur (mémorisée dans son navigateur)
+  const cle = 'vu_' + id;
+  let dejaVu = false;
+  try { dejaVu = localStorage.getItem(cle) === '1'; } catch (e) {}
+  const data = await appelScript(id, dejaVu ? '' : '&add=1');
+  if (!dejaVu) { try { localStorage.setItem(cle, '1'); } catch (e) {} }
+  document.getElementById('vues').textContent = data.vues || 0;
+  initLike(id, data.likes || 0);
 }
-
-async function openPreche(preche, options) {
-  if (!options) options = { updateUrl: true };
-  if (options.updateUrl) {
-    setUrlPreche(preche.row);
-  }
-
-  preche.vues += 1;
-
-  document.getElementById("detail-titre").textContent = preche.titre;
-  document.getElementById("detail-vues").textContent = preche.vues;
-  document.getElementById("detail-date").textContent = formatDate(preche.date);
-  document.getElementById("pdf-viewer").src = formatPdfUrl(preche.lien);
-
-  homeView.classList.add("hidden");
-  detailView.classList.remove("hidden");
-  window.scrollTo(0, 0);
-
-  try {
-    var res = await fetch(window.API_URL + "?action=increment&row=" + preche.row);
-    var data = await res.json();
-    if (data.success) {
-      preche.vues = data.views;
-      document.getElementById("detail-vues").textContent = data.views;
-    }
-  } catch (error) {
-    console.error("Erreur lors de la mise à jour des vues :", error);
-  }
-}
-
-function goHome(options) {
-  if (!options) options = { updateUrl: true };
-  if (options.updateUrl) {
-    setUrlPreche(null);
-  }
-  document.getElementById("pdf-viewer").src = "";
-  detailView.classList.add("hidden");
-  homeView.classList.remove("hidden");
-  renderList();
-}
-
-window.addEventListener("popstate", function () {
-  var row = getPrecheRowFromUrl();
-  if (row) {
-    var found = allPreches.find(function (p) {
-      return p.row === row;
-    });
-    if (found) {
-      openPreche(found, { updateUrl: false });
-      return;
-    }
-  }
-  goHome({ updateUrl: false });
-});
-
-searchInput.addEventListener("input", renderList);
-yearFilter.addEventListener("change", renderList);
-backBtn.addEventListener("click", function () {
-  goHome({ updateUrl: true });
-});
-
-fetchPreches();
