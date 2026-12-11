@@ -86,7 +86,7 @@ function creer(balise, classe, texte) {
 }
 
 async function chargerAccueil() {
-  if (CONFIG.FORM_URL) {
+if (CONFIG.FORM_URL && document.getElementById('ajout')) {
     const ajout = document.getElementById('ajout');
     ajout.href = CONFIG.FORM_URL;
     ajout.hidden = false;
