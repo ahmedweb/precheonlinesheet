@@ -196,3 +196,16 @@ async function chargerPreche() {
   initLike(id, data.likes || 0);
 }
 
+
+
+// ✅ NOUVEAU CODE (à la place)
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll('*').forEach(function (el) {
+    el.childNodes.forEach(function (n) {
+      if (n.nodeType === 3 && /Powered by Netlify/i.test(n.textContent)) {
+        n.textContent = n.textContent.replace(/Powered by Netlify/gi, "Mosquée Bilal");
+      }
+    });
+  });
+});
+
