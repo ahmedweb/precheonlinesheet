@@ -196,11 +196,3 @@ async function chargerPreche() {
   initLike(id, data.likes || 0);
 }
 
-
-document.addEventListener("DOMContentLoaded", function () {
-    document.body.innerHTML = document.body.innerHTML.replace(
-        /Powered by Netlify/gi,
-        "Mosquée Bilal"
-    );
-});
-
