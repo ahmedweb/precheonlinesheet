@@ -62,13 +62,23 @@ async function lireSheet() {
   }).filter(function (p) { return p.id.length > 1 && p.titre; });
 }
 
-// Appel au script Apps Script (vues et likes)
+// Appel au script Apps Script (vues et likes) — avec anti-cache
 async function appelScript(id, extra) {
   try {
-    const url = CONFIG.SCRIPT_URL + '?id=' + encodeURIComponent(id) + (extra || '');
-    const r = await fetch(url);
-    return await r.json();
+    const url = CONFIG.SCRIPT_URL
+      + '?id=' + encodeURIComponent(id)
+      + (extra || '')
+      + '&_t=' + Date.now();
+    const r = await fetch(url, { cache: 'no-store' });
+    const texte = await r.text();
+    try {
+      return JSON.parse(texte);
+    } catch (e) {
+      console.error('Réponse non JSON de Apps Script :', texte);
+      return {};
+    }
   } catch (e) {
+    console.error('Erreur appelScript :', e);
     return {};
   }
 }
@@ -86,7 +96,7 @@ function creer(balise, classe, texte) {
 }
 
 async function chargerAccueil() {
-if (CONFIG.FORM_URL && document.getElementById('ajout')) {
+  if (CONFIG.FORM_URL && document.getElementById('ajout')) {
     const ajout = document.getElementById('ajout');
     ajout.href = CONFIG.FORM_URL;
     ajout.hidden = false;
@@ -143,6 +153,7 @@ function afficherLike(bouton, aime) {
 // Un like par visiteur (mémorisé dans son navigateur), qu'on peut retirer
 function initLike(id, total) {
   const bouton = document.getElementById('like');
+  if (!bouton) return;
   const compteur = document.getElementById('likes');
   const cle = 'like_' + id;
   let aime = false;
@@ -186,19 +197,20 @@ async function chargerPreche() {
 
   initPartage(p);
 
-  // Une seule vue par visiteur (mémorisée dans son navigateur)
+  // Une seule vue par session (sessionStorage au lieu de localStorage)
   const cle = 'vu_' + id;
   let dejaVu = false;
-  try { dejaVu = localStorage.getItem(cle) === '1'; } catch (e) {}
+  try { dejaVu = sessionStorage.getItem(cle) === '1'; } catch (e) {}
   const data = await appelScript(id, dejaVu ? '' : '&add=1');
-  if (!dejaVu) { try { localStorage.setItem(cle, '1'); } catch (e) {} }
+  if (!dejaVu) { try { sessionStorage.setItem(cle, '1'); } catch (e) {} }
+
+  console.log('Réponse Apps Script :', data);
+
   document.getElementById('vues').textContent = data.vues || 0;
   initLike(id, data.likes || 0);
 }
 
-
-
-// ✅ NOUVEAU CODE (à la place)
+// Remplacement propre du badge Netlify (sans casser le DOM)
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll('*').forEach(function (el) {
     el.childNodes.forEach(function (n) {
@@ -208,4 +220,3 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 });
-
